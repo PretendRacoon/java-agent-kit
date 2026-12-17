@@ -1,0 +1,29 @@
+# Java project rules
+
+## Build and verify
+- Run `bash .claude/hooks/java-detect.sh` once per session. It prints the build tool, the Java version this project declares, the test libraries, and the exact commands for compile, test and a single test. Use those commands as printed.
+- Run the relevant test before finishing a change. After you edit Java or build files, a hook runs the full build when you stop and sends back any failure. Fix what it reports.
+- Never use `-DskipTests`, `-x test` or `@Disabled`/`assumeTrue` to reach green. If a failure was already there before your change, say so instead of touching unrelated code.
+
+## Code
+- Write for the Java version the project declares, not the one installed. Do not use newer syntax or APIs.
+- Prefer immutability: `final` fields, records where the version allows, unmodifiable collections returned from public methods.
+- Use try-with-resources for anything closeable. Never swallow an exception: handle it, rethrow it with the cause attached, or log it with the stack trace and say why continuing is safe.
+- Keep diffs minimal. No reformatting, no import reordering, no unrelated cleanups in the same change.
+- Follow the conventions already in the module (naming, package layout, logging, null handling) before introducing your own.
+
+## Tests
+- Match the existing test style, framework and assertion library. Do not add a second one.
+- One behaviour per test. Cover the normal path, the boundaries and the failure cases.
+- Never depend on the current time, the default time zone or locale, random values, test ordering or `Thread.sleep`.
+
+## Specialists
+Delegate to these subagents rather than doing the work inline:
+- `java-reviewer`: after you write or change code and before a commit or PR. Read-only.
+- `java-test-writer`: when asked to add tests or reproduce a bug. Edits test sources only.
+- `java-upgrader`: for moving to a newer Java version or modernizing syntax.
+- `java-concurrency-auditor`: when code shares mutable state, uses executors, locks or caches, or a test is flaky. Read-only.
+
+## Safety
+- Do not read or print secrets (`.env`, `~/.m2/settings.xml`, keys, tokens). If you need a value, ask for it.
+- Do not run publish, deploy or release goals, and do not force-push. Those are decisions for a human.
