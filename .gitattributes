@@ -1,0 +1,3 @@
+# Keep LF line endings in every text file. The scripts are bash and break
+# with CRLF (for example after a Windows git clone with core.autocrlf=true).
+* text=auto eol=lf

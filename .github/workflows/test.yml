@@ -1,0 +1,43 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install jq if missing
+        run: |
+          if ! command -v jq >/dev/null 2>&1; then
+            if [ "$RUNNER_OS" = "macOS" ]; then brew install jq; else sudo apt-get update && sudo apt-get install -y jq; fi
+          fi
+
+      - name: Tool versions
+        run: |
+          bash --version | head -n 1
+          jq --version
+          javac -version
+
+      - name: Test suite
+        run: bash tests/run-tests.sh
+
+      - name: Test suite on the system bash (3.2 on macOS)
+        if: runner.os == 'macOS'
+        run: /bin/bash tests/run-tests.sh
