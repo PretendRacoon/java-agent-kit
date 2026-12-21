@@ -26,7 +26,7 @@ Works with Maven and Gradle (wrapper or not). One command installs it, one comma
 
 ## Quick start
 
-1. **Requirements:** Claude Code (see above), bash 3.2 or newer (the macOS default is fine), [`jq`](https://jqlang.github.io/jq/), a JDK, and Maven or Gradle. On Windows use WSL ([steps below](#windows-wsl)).
+1. **Requirements:** Claude Code (see above), bash 3.2 or newer, [`jq`](https://jqlang.github.io/jq/), a JDK, and Maven or Gradle. On Windows use WSL ([steps below](#windows-wsl)).
 2. **Get the kit and install it** into your Java project. Unzip the download anywhere (or `git clone https://github.com/<owner>/java-agent-kit.git`), then run `install.sh` by its full path and give your project folder, the one that holds `pom.xml` or `build.gradle`:
 
    ```bash
@@ -120,7 +120,7 @@ Please read these.
 3. **Subagent restrictions are guardrails.** `java-test-writer` has Edit and Write limited to test sources, but it also has Bash. The reviewer and the auditor have no edit tools but keep Bash for `git` commands, and are instructed not to modify anything.
 4. **Slow builds.** The gate runs the build from the root (or the detected sub-directory). For large multi-module builds set `JAVA_KIT_VERIFY_CMD` to something targeted, or `JAVA_KIT_GATE_MODE=compile`.
 5. **The syntax check uses your JDK's parser.** If your JDK is older than your project's language level it skips what it cannot parse. If it ever misfires, set `JAVA_KIT_SYNTAX_CHECK=0`.
-6. **Platforms.** Developed and tested on Linux. The scripts are written for bash 3.2 so they should work on macOS, and the CI workflow runs the suite there too. On Windows use WSL; Git Bash is untested.
+6. **Platforms.** Developed and tested on Linux. The scripts are written for bash 3.2 so they should work on macOS, but no macOS test run has completed yet. CI runs the suite on Ubuntu. On Windows use WSL; Git Bash is untested.
 7. **Failure summaries.** They were checked against real Gradle compile errors and real Maven plugin-resolution errors. Maven compile errors and test failures (and Gradle test failures) are covered by fixtures only so far.
 
 ## Troubleshooting
@@ -141,7 +141,7 @@ Please read these.
 bash tests/run-tests.sh
 ```
 
-The suite needs only bash, `jq` and a JDK. Fake `mvn` and `gradle` scripts stand in for the build tools and fail or hang on demand. It covers the guard (about 100 command cases), the syntax check, the gate (loop guard, timeouts, monorepos, wrappers), detection and the installer (merge, idempotency, uninstall). CI runs it on Ubuntu and macOS.
+The suite needs only bash, `jq` and a JDK. Fake `mvn` and `gradle` scripts stand in for the build tools and fail or hang on demand. It covers the guard (about 100 command cases), the syntax check, the gate (loop guard, timeouts, monorepos, wrappers), detection and the installer (merge, idempotency, uninstall). CI runs it on Ubuntu.
 
 ## Contributing
 
