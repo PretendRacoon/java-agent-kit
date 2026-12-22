@@ -4,6 +4,14 @@ A drop-in setup for [Claude Code](https://code.claude.com) on Java projects. It 
 
 Works with Maven and Gradle (wrapper or not). One command installs it, one command removes it.
 
+https://github.com/user-attachments/assets/6f3486ce-eec8-4a41-bc2d-b376968f1060
+
+
+
+
+
+
+
 > **Status: v0.1.2, early release.** The scripts have an automated test suite (300+ checks, `bash tests/run-tests.sh`) and were exercised against a real Gradle build. Please open an issue if a hook does not fire on your Claude Code version.
 
 ## What you get
