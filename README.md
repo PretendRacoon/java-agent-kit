@@ -10,7 +10,7 @@ Works with Maven and Gradle (wrapper or not). One command installs it, one comma
 
 | Piece | What it does |
 |---|---|
-| **Build gate** (Stop hook) | After Claude edits Java or build files, runs your compile and tests when it tries to finish. If they fail, Claude receives the trimmed failure and keeps working. After 3 blocked attempts in 30 minutes it lets go and warns you, so it can never loop. |
+| **Build gate** (Stop hook) | When Java or build files have changed, runs your compile and tests when Claude tries to finish. If they fail, Claude receives the trimmed failure and keeps working. After 3 blocked attempts in 30 minutes it lets go and warns you, so it can never loop. |
 | **Syntax check** (PostToolUse hook) | A parse-only `javac` run on every edited `.java` file (a few hundred milliseconds, no classpath needed), so a missing semicolon is fixed immediately instead of at the end. |
 | **Bash guard** (PreToolUse hook) | Blocks force-push, `deploy` / `release` / `publish` goals, `rm -rf /` and friends, and reading credential files through the shell. Asks for confirmation before `git reset --hard`, `git clean -f`, deleting remote branches and similar. |
 | **4 subagents** | `java-reviewer`, `java-test-writer`, `java-upgrader`, `java-concurrency-auditor`. |
@@ -54,9 +54,8 @@ The scripts are bash, so on Windows run all of this inside WSL (Windows Subsyste
 
 ```
 Claude edits Foo.java ──► PostToolUse: javac parse check ──► syntax error? Claude fixes it now
-                              └─ marks the session "dirty"
 
-Claude tries to finish ──► Stop hook: dirty?
+Claude tries to finish ──► Stop hook: Java or build files changed since the last check?
                               no  ──► finish
                               yes ──► run `mvn -q -B test`  (or `./gradlew --console=plain test`)
                                         green ──► finish
@@ -64,7 +63,7 @@ Claude tries to finish ──► Stop hook: dirty?
                                                   (3 blocks max, then it lets go and warns you)
 ```
 
-It only builds when Java or build files changed, so a chat that edits nothing costs nothing. A build that times out, a missing build tool or a missing `jq` never blocks Claude; you just get a warning.
+It compares a checksum of your Java, build and resource files with the last state it checked, so it only builds when they changed. The first time Claude finishes in a project there is nothing to compare with, so it builds once. If the project's tests already fail at that point, the gate blocks Claude up to 3 times before letting go, even if you only asked a question. A build that times out, a missing build tool or a missing `jq` never blocks Claude; you just get a warning.
 
 ## The subagents
 
@@ -116,7 +115,7 @@ There are good collections of Java skills and prompt templates for Claude Code. 
 Please read these.
 
 1. **The guard is a speed bump, not a security boundary.** It reads commands lexically. `bash -c` and `eval` strings are unwrapped, but a determined or unusual command phrasing can get past it. For real isolation use Claude Code's sandbox or a container.
-2. **The gate only sees edits made with Claude's Edit, Write and MultiEdit tools.** A change made through the shell (`sed -i`, a code generator) does not mark the session dirty.
+2. **The gate cannot tell who changed a file.** It sees every change to Java, build and resource files, whether made with Claude's edit tools, through the shell (`sed -i`, a code generator) or by you in your editor. If your own half-finished edit breaks the build, Claude is told about it.
 3. **Subagent restrictions are guardrails.** `java-test-writer` has Edit and Write limited to test sources, but it also has Bash. The reviewer and the auditor have no edit tools but keep Bash for `git` commands, and are instructed not to modify anything.
 4. **Slow builds.** The gate runs the build from the root (or the detected sub-directory). For large multi-module builds set `JAVA_KIT_VERIFY_CMD` to something targeted, or `JAVA_KIT_GATE_MODE=compile`.
 5. **The syntax check uses your JDK's parser.** If your JDK is older than your project's language level it skips what it cannot parse. If it ever misfires, set `JAVA_KIT_SYNTAX_CHECK=0`.

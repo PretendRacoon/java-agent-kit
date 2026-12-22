@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Build gate:** detects changed Java, build and resource files itself with a checksum, so edits made through the shell (`sed -i`, code generators) now trigger it too. It builds once the first time Claude finishes in a project, and also reacts to edits you make yourself.
+
 ## 0.1.1 - 2026-12-17
 
 Documentation and packaging only; the scripts are unchanged from 0.1.0.

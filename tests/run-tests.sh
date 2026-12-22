@@ -94,7 +94,10 @@ run_post_edit() {   # run_post_edit FILE SESSION  (stderr to $SANDBOX/pe.err, pr
     | bash "$HOOKS/java-post-edit.sh" >/dev/null 2>"$SANDBOX/pe.err"
   echo $?
 }
-mark_dirty() { run_post_edit "$P/src/main/java/A.java" "$1" >/dev/null; }
+mark_dirty() {   # a real edit: the file changes, then the post-edit hook runs
+  printf '// edited in session %s\nclass A {}\n' "$1" > "$P/src/main/java/A.java"
+  JAVA_KIT_SYNTAX_CHECK=0 run_post_edit "$P/src/main/java/A.java" "$1" >/dev/null
+}
 run_gate() {
   jq -nc --arg s "$1" '{session_id:$s,hook_event_name:"Stop",stop_hook_active:false}' | bash "$HOOKS/java-stop-gate.sh" 2>/dev/null
 }
@@ -394,10 +397,12 @@ fi
 # =============================================================================================
 section "6. Build gate (with fake mvn and gradle)"
 new_project maven
-check "gate: silent when nothing was edited" "" "$(run_gate g-none)"
-check "gate: does not build when nothing was edited" "0" "$(ncalls)"
+check "gate: silent on the first stop in a passing project" "" "$(run_gate g-none)"
+check "gate: the first stop in a project builds once" "1" "$(ncalls)"
+check "gate: does not build when nothing was edited" "1" "$(run_gate g-none >/dev/null; ncalls)"
+check "gate: a new session without edits does not rebuild" "1" "$(run_gate g-none2 >/dev/null; ncalls)"
 
-mark_dirty g-ok
+new_project maven; mark_dirty g-ok
 check "gate: silent when the build passes" "" "$(run_gate g-ok)"
 contains "gate: ran the Maven verify command" "$(cat "$FAKE_LOG")" "-q -B test"
 check "gate: clears the dirty marker after a green run" "no" "$(yesno "$(dirty_file g-ok)")"
@@ -425,6 +430,30 @@ out="$(JAVA_KIT_GATE_MAX_BLOCKS=1 run_gate g-max1)"
 check "gate: JAVA_KIT_GATE_MAX_BLOCKS=1 blocks once" "block" "$(jfield "$out" '.decision // "none"')"
 out="$(JAVA_KIT_GATE_MAX_BLOCKS=1 run_gate g-max1)"
 check "gate: JAVA_KIT_GATE_MAX_BLOCKS=1 then lets go" "" "$(jfield "$out" '.decision // ""')"
+
+# Changes made without the Edit tool: no post-edit hook, so no dirty marker.
+new_project maven; echo 'class B { int n = 1; }' > "$P/src/main/java/B.java"
+run_gate g-sh >/dev/null; touch "$P/FAIL"
+check "gate: shell edits: nothing changed yet, no build" "1" "$(run_gate g-sh >/dev/null; ncalls)"
+echo 'class B { int n = 2; }' > "$P/src/main/java/B.java"
+check "gate: blocks a failing build after a shell edit" "block" "$(jfield "$(run_gate g-sh)" '.decision // "none"')"
+rm "$P/FAIL"; run_gate g-sh >/dev/null
+n="$(ncalls)"; mkdir -p "$P/target" "$P/build"; echo 'class T {}' | tee "$P/target/T.java" > "$P/build/T.java"; echo hi > "$P/notes.md"
+check "gate: ignores build output and unrelated files" "$n" "$(run_gate g-sh >/dev/null; ncalls)"
+mkdir -p "$P/src/main/java/build"; echo 'package build; class C {}' > "$P/src/main/java/build/C.java"
+check "gate: sees a source package named build" "$((n+1))" "$(run_gate g-sh >/dev/null; ncalls)"
+rm "$P/src/main/java/B.java"
+check "gate: sees a deleted source file" "$((n+2))" "$(run_gate g-sh >/dev/null; ncalls)"
+mkdir -p "$P/src/main/resources"; echo 'a=1' > "$P/src/main/resources/app.properties"
+check "gate: sees a changed resource file" "$((n+3))" "$(run_gate g-sh >/dev/null; ncalls)"
+echo '<project><!-- changed --></project>' > "$P/pom.xml"
+check "gate: sees a changed build file" "$((n+4))" "$(run_gate g-sh >/dev/null; ncalls)"
+
+new_project maven; JAVA_KIT_GATE_MODE=compile run_gate g-mode >/dev/null
+check "gate: a passing compile does not count as a passing test run" "2" "$(run_gate g-mode >/dev/null; ncalls)"
+
+new_project none
+check "gate: silent without a build or edits" "" "$(run_gate g-quiet)"
 
 new_project maven; touch "$P/FAIL"; mark_dirty g-rec
 run_gate g-rec >/dev/null

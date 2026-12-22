@@ -43,6 +43,28 @@ jk_state_dir() {
 
 jk_session_key() { printf '%s' "${1:-nosession}" | tr -c 'A-Za-z0-9_.-' '_'; }
 
+# jk_fingerprint ROOT [SALT] -> one checksum over the names and contents of all Java and build files
+# (the same kinds of file java-post-edit.sh watches). Build output is skipped, but a source package
+# that happens to be called build, out or target is not.
+jk_fingerprint() {
+  local tool
+  if command -v sha256sum >/dev/null 2>&1; then tool="sha256sum"
+  elif command -v shasum >/dev/null 2>&1; then tool="shasum"
+  else tool="cksum"; fi
+  (
+    cd "$1" 2>/dev/null || exit 1
+    {
+      printf '%s\n' "${2:-}"
+      find . -type d \( -name .git -o -name .gradle -o -name node_modules \
+          -o \( \( -name target -o -name build -o -name out \) ! -path '*/src/*' \) \) -prune \
+        -o -type f \( -name '*.java' -o -name pom.xml -o -name '*.gradle' -o -name '*.gradle.kts' \
+          -o -name gradle.properties -o -name libs.versions.toml \
+          -o -path '*/src/main/resources/*' -o -path '*/src/test/resources/*' \) \
+        -exec "$tool" {} + 2>/dev/null | LC_ALL=C sort
+    } | "$tool" | awk '{ print $1 }'
+  )
+}
+
 # jk_count_recent FILE CUTOFF_EPOCH -> number of timestamps in FILE at or after CUTOFF
 jk_count_recent() {
   [ -f "$1" ] || { echo 0; return 0; }
