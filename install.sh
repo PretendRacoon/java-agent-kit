@@ -235,7 +235,7 @@ do_install() {
 Next:
   1. cd "$TARGET" && claude
   2. Accept the "trust this folder" prompt. Project hooks only run after you do.
-  3. Type /hooks (3 hooks) and /agents (4 subagents) to confirm everything is loaded.
+  3. Type /hooks (3 hooks) and ask Claude "Which project subagents are loaded?" (4 subagents) to confirm everything is loaded.
   4. Commit .claude/ and CLAUDE.md so your team gets the same setup. Personal overrides go in .claude/settings.local.json.
   Undo at any time: bash "$KIT_DIR/install.sh" "$TARGET" --uninstall
 EOF

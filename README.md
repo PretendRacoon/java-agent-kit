@@ -9,12 +9,6 @@ Demo: the build gate catches a failing test and blocks Claude from finishing. Af
 
 https://github.com/user-attachments/assets/6f3486ce-eec8-4a41-bc2d-b376968f1060
 
-
-
-
-
-
-
 > **Status: v0.1.2, early release.** The scripts have an automated test suite (300+ checks, `bash tests/run-tests.sh`) and were exercised against a real Gradle build. Please open an issue if a hook does not fire on your Claude Code version.
 
 ## What you get
@@ -38,7 +32,7 @@ https://github.com/user-attachments/assets/6f3486ce-eec8-4a41-bc2d-b376968f1060
 ## Quick start
 
 1. **Requirements:** Claude Code (see above), bash 3.2 or newer, [`jq`](https://jqlang.github.io/jq/), a JDK, and Maven or Gradle. On Windows use WSL ([steps below](#windows-wsl)).
-2. **Get the kit and install it** into your Java project. Unzip the download anywhere (or `git clone https://github.com/<owner>/java-agent-kit.git`), then run `install.sh` by its full path and give your project folder, the one that holds `pom.xml` or `build.gradle`:
+2. **Get the kit and install it** into your Java project. Unzip the download anywhere (or `git clone https://github.com/PretendRacoon/java-agent-kit.git`), then run `install.sh` by its full path and give your project folder, the one that holds `pom.xml` or `build.gradle`:
 
    ```bash
    bash /path/to/java-agent-kit/install.sh /path/to/your/java/project
@@ -46,7 +40,7 @@ https://github.com/user-attachments/assets/6f3486ce-eec8-4a41-bc2d-b376968f1060
 
    Preview first with `--dry-run`. The installer never overwrites a file of yours without `--force`. An existing `.claude/settings.json` and `CLAUDE.md` are merged rather than replaced (the settings file is backed up first).
 3. **Start Claude Code** in the project and accept the "trust this folder" prompt. Project hooks only run after you do.
-4. **Check it loaded:** type `/hooks` (three hooks) and `/agents` (four subagents).
+4. **Check it loaded:** type `/hooks` (three hooks) and ask Claude "Which project subagents are loaded?" (4 subagents).
 5. **Try it:** ask Claude to change a method so a test fails. When it finishes, the gate runs your tests and sends the failure back.
 
 Remove everything again with `bash /path/to/java-agent-kit/install.sh /path/to/your/java/project --uninstall` (it keeps files you modified unless you pass `--force`).
