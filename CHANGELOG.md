@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+
+- Replace the /agents check in the README with a question to Claude.
+- Rewrite repository history to a single public author identity.
+
 ## 0.1.2 - 2026-12-21
 
 - **Build gate:** detects changed Java, build and resource files itself with a checksum, so edits made through the shell (`sed -i`, code generators) now trigger it too. It builds once the first time Claude finishes in a project, and also reacts to edits you make yourself.
